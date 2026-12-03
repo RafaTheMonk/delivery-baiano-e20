@@ -28,3 +28,30 @@ curl -i -X PATCH localhost:3000/pedidos/1/status \
   -H "Content-Type: application/json" \
   -d '{"status":"saiu para entrega"}'
 ```
+
+## Login (Aula 24)
+
+| # | Requisição | Esperado | Deu certo? |
+|---|---|---|---|
+| L1 | POST /auth/cadastro com Joana, senha acaraje123 | 201, perfil cliente, sem senha | sim |
+| L2 | o mesmo cadastro de novo | 400, e-mail já cadastrado | sim |
+| L3 | cadastro com "perfil": "admin" no corpo | 201, perfil cliente | sim |
+| L4 | cadastro com a senha 123 | 400, pelo menos 8 caracteres | sim |
+| L5 | POST /auth/login com a senha certa | 200, token | sim |
+| L6 | POST /auth/login com a senha errada | 401, e-mail ou senha inválidos | sim |
+| L7 | GET /auth/eu sem token | 401, faça login para continuar | sim |
+| L8 | GET /auth/eu com o token | 200, Joana sem a senha | sim |
+
+```bash
+curl -i -X POST localhost:3000/auth/cadastro \
+  -H "Content-Type: application/json" \
+  -d '{"nome":"Joana","email":"joana@email.com","telefone":"71999990000","senha":"acaraje123"}'
+curl -i -X POST localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"joana@email.com","senha":"acaraje123"}'
+TOKEN=cole-aqui-o-token
+curl -i localhost:3000/auth/eu -H "Authorization: Bearer $TOKEN"
+curl -i localhost:3000/auth/eu
+```
+
+No `data/usuarios.json` (fora do Git), o `senhaHash` começa com `$2b$10$` e a senha de verdade não aparece em lugar nenhum.
