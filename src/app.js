@@ -6,6 +6,7 @@ import rotasPedidos from "./rotas/pedidos.js";
 import rotasAuth from "./rotas/auth.js";
 import rotasRelatorios from "./rotas/relatorios.js";
 import { ErroValidacao, ErroNaoEncontrado, ErroNaoAutenticado, ErroSemPermissao } from "./erros.js";
+import { auditar } from "./middlewares/auditar.js";
 
 const app = express();
 
@@ -14,6 +15,9 @@ app.use((req, res, next) => {
   console.log(`${req.method} ${req.url}`);
   next();
 });
+
+// 1b. A auditoria: anota quem acessou conta, pedidos e relatórios
+app.use(auditar);
 
 // 2. O corpo em JSON vira objeto no req.body
 app.use(express.json());
