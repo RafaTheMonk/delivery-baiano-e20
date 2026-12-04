@@ -30,7 +30,12 @@ export function validarCadastro(req, res, next) {
   if (typeof corpo.senha !== "string" || corpo.senha.length > 72) {
     throw new ErroValidacao("a senha precisa ser um texto de até 72 caracteres");
   }
-  req.body = { nome, email, telefone: telefone || undefined, senha: corpo.senha };
+  if (corpo.aceitouPrivacidade !== true) {
+    throw new ErroValidacao("para criar a conta, aceite o aviso de privacidade");
+  }
+  req.body = {
+    nome, email, telefone: telefone || undefined, senha: corpo.senha, aceitouPrivacidade: true,
+  };
   next();
 }
 
