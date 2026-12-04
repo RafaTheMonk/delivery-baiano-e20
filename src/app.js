@@ -4,7 +4,7 @@ import path from "node:path";
 import rotasProdutos from "./rotas/produtos.js";
 import rotasPedidos from "./rotas/pedidos.js";
 import rotasAuth from "./rotas/auth.js";
-import { ErroValidacao, ErroNaoEncontrado, ErroNaoAutenticado } from "./erros.js";
+import { ErroValidacao, ErroNaoEncontrado, ErroNaoAutenticado, ErroSemPermissao } from "./erros.js";
 
 const app = express();
 
@@ -37,6 +37,9 @@ app.use((erro, req, res, next) => {
   }
   if (erro instanceof ErroNaoAutenticado) {
     return res.status(401).json({ erro: erro.message });
+  }
+  if (erro instanceof ErroSemPermissao) {
+    return res.status(403).json({ erro: erro.message });
   }
   if (erro instanceof ErroNaoEncontrado) {
     return res.status(404).json({ erro: erro.message });
