@@ -55,3 +55,49 @@ curl -i localhost:3000/auth/eu
 ```
 
 No `data/usuarios.json` (fora do Git), o `senhaHash` começa com `$2b$10$` e a senha de verdade não aparece em lugar nenhum.
+
+## Perfis e ataques (Aula 25)
+
+As 11 da Aula 16 agora precisam de token: cliente para criar e ver o pedido,
+cozinha ou admin para mudar o status.
+
+| # | Requisição | Esperado | Deu certo? |
+|---|---|---|---|
+| P1 | POST /pedidos sem token | 401, faça login para continuar | sim |
+| P2 | POST /pedidos com o token da Joana | 201, o pedido com o usuarioId da Joana | sim |
+| P3 | POST /pedidos com o token da cozinha | 403, seu perfil não tem permissão | sim |
+| P4 | GET /pedidos/meus com o token da Joana | 200, só os pedidos dela | sim |
+| P5 | GET /pedidos/1 com o token do Carlos | 403, esse pedido não é seu | sim |
+| P6 | GET /pedidos/1 com o token da cozinha | 200, o pedido 1 | sim |
+| P7 | GET /pedidos (a fila) com o token da Joana | 403 | sim |
+| P8 | GET /pedidos (a fila) com o token da cozinha | 200, a fila | sim |
+| P9 | PATCH /pedidos/1/status com o token da Joana | 403 | sim |
+| P10 | PATCH /pedidos/1/status com o token da cozinha, "em preparo" | 200, status novo | sim |
+| P11 | GET /relatorios/pedidos.csv com o token da cozinha | 403 | sim |
+| P12 | GET /relatorios/pedidos.csv com o token da Ju | 200, a planilha | sim |
+| A1 | login com e-mail e senha ' OR '1'='1 | 401, e-mail ou senha inválidos | sim |
+| A2 | cadastro com nome <script>alert(1)</script> | 400, nome inválido | sim |
+| A3 | cadastro com o e-mail beto-sem-arroba | 400, e-mail inválido | sim |
+| A4 | pedido com "itens": [null] (antes dava 500) | 400, item inválido | sim |
+| A5 | pedido com "qtd": "3", em texto | 400, item inválido | sim |
+| A6 | cadastro com "perfil": "admin" no corpo | 201, perfil cliente | sim |
+| A7 | login com "email": {"$ne": null} | 401, e-mail ou senha inválidos | sim |
+| A8 | pedido com cliente =HYPERLINK("x") | 400, nome do cliente inválido | sim |
+
+Tokens para testar no Git Bash (a cozinha e a admin vêm do `node src/criar-usuario.js`):
+
+```bash
+login() {
+  curl -s -X POST localhost:3000/auth/login -H "Content-Type: application/json" \
+    -d "{\"email\":\"$1\",\"senha\":\"$2\"}" | sed -E 's/.*"token":"([^"]*)".*/\1/'
+}
+JOANA=$(login joana@email.com acaraje123)
+COZINHA=$(login cozinha@delivery.com senha-da-cozinha-1)
+curl -i localhost:3000/pedidos -H "Authorization: Bearer $COZINHA"
+```
+
+Sobre os ataques:
+
+- **A1 e A7 (injeção):** aqui não tem SQL, então o `' OR '1'='1` é só um e-mail que não existe. Quando o banco chegar, a proteção é a mesma da Aula 17: o valor vai separado do comando, no lugar do `$1`, e nunca colado no texto do SQL.
+- **A2 (XSS):** se esse nome fosse aceito e depois aparecesse numa página com `innerHTML`, o navegador rodaria o script. A defesa tem duas pontas: validar na entrada (Aula 25) e mostrar com `textContent`, nunca com `innerHTML`.
+- **A8 (fórmula no CSV):** um nome começando com `=` vira fórmula quando a Dona Ju abre a planilha no Excel. A lista de permitidos já barra.
