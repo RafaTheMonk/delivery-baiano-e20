@@ -101,3 +101,36 @@ Sobre os ataques:
 - **A1 e A7 (injeção):** aqui não tem SQL, então o `' OR '1'='1` é só um e-mail que não existe. Quando o banco chegar, a proteção é a mesma da Aula 17: o valor vai separado do comando, no lugar do `$1`, e nunca colado no texto do SQL.
 - **A2 (XSS):** se esse nome fosse aceito e depois aparecesse numa página com `innerHTML`, o navegador rodaria o script. A defesa tem duas pontas: validar na entrada (Aula 25) e mostrar com `textContent`, nunca com `innerHTML`.
 - **A8 (fórmula no CSV):** um nome começando com `=` vira fórmula quando a Dona Ju abre a planilha no Excel. A lista de permitidos já barra.
+
+## LGPD (Aula 26)
+
+A partir daqui, todo cadastro precisa de `"aceitouPrivacidade": true` no corpo,
+inclusive os das seções anteriores (login da Aula 24, A2, A3 e A6 da Aula 25).
+Com ele, dão o mesmo resultado de antes.
+
+| # | Requisição | Esperado | Deu certo? |
+|---|---|---|---|
+| L1 | cadastro sem aceitouPrivacidade | 400, aceite o aviso de privacidade | sim |
+| L2 | cadastro com "aceitouPrivacidade": "sim" (texto) | 400 | sim |
+| L3 | cadastro com "aceitouPrivacidade": true | 201, consentimento com versão e data | sim |
+| L4 | GET /privacidade.html no navegador | 200, o aviso | sim |
+| L5 | DELETE /auth/conta sem token | 401 | sim |
+| L6 | DELETE /auth/conta com o token da cozinha | 403 | sim |
+| L7 | DELETE /auth/conta com o token da Joana | 200, conta excluída, 1 pedido anonimizado | sim |
+| L8 | login com o e-mail e a senha da Joana | 401, e-mail ou senha inválidos | sim |
+| L9 | GET /auth/eu com o token antigo da Joana | 401, usuário não existe mais | sim |
+| L10 | GET /pedidos/1 com o token da cozinha | 200, cliente "Cliente removido", total igual | sim |
+| L11 | cadastro de novo com joana@email.com | 201, o e-mail ficou livre | sim |
+| L12 | procurar "senha" e "eyJ" (token) no data/auditoria.log | nenhuma linha | sim |
+
+```bash
+curl -s -X POST localhost:3000/auth/cadastro -H "Content-Type: application/json" \
+  -d '{"nome":"Joana","email":"joana@email.com","senha":"acaraje123","aceitouPrivacidade":true}'
+JOANA=$(login joana@email.com acaraje123)
+curl -i -X DELETE localhost:3000/auth/conta -H "Authorization: Bearer $JOANA"
+tail -n 5 data/auditoria.log
+```
+
+A auditoria fica em `data/auditoria.log` (fora do Git), uma linha por acesso a
+`/auth`, `/pedidos` e `/relatorios`, com quando, quem, o quê, o status e o IP.
+Senha, token e corpo da requisição nunca entram.
