@@ -5,6 +5,7 @@ import rotasProdutos from "./rotas/produtos.js";
 import rotasPedidos from "./rotas/pedidos.js";
 import rotasAuth from "./rotas/auth.js";
 import rotasRelatorios from "./rotas/relatorios.js";
+import rotasSaude from "./rotas/saude.js";
 import { ErroValidacao, ErroNaoEncontrado, ErroNaoAutenticado, ErroSemPermissao } from "./erros.js";
 import { auditar } from "./middlewares/auditar.js";
 
@@ -26,6 +27,7 @@ app.use(express.json());
 app.use(express.static(path.join(import.meta.dirname, "..", "public")));
 
 // 4. As rotas
+app.use(rotasSaude);
 app.use(rotasProdutos);
 app.use(rotasPedidos);
 app.use(rotasAuth);
