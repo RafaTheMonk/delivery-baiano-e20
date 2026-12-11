@@ -3,8 +3,10 @@
 // Os testes mandam dados que a API tem que recusar: num projeto completo, nada é gravado.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import jwt from "jsonwebtoken";
 import app from "../src/app.js";
+import pool from "../src/db.js";
 import { SEGREDO_JWT } from "../src/config/auth.js";
 
 let servidor;
@@ -13,7 +15,10 @@ before(() => new Promise((pronto) => {
   servidor = app.listen(0, pronto); // 0: o sistema escolhe uma porta livre
 }));
 
-after(() => servidor.close());
+after(async () => {
+  servidor.close();
+  await pool.end(); // fecha as conexões com o banco, senão o teste demora a terminar
+});
 
 // Monta o endereço completo: url("/produtos") vira http://localhost:PORTA/produtos
 function url(caminho) {
@@ -74,4 +79,13 @@ test("cadastro sem aceitar a privacidade responde 400", async () => {
     body: JSON.stringify(cadastro),
   });
   assert.equal(resposta.status, 400);
+});
+
+test("GET /saude diz a versão e se o banco responde (Aula 34)", async () => {
+  const resposta = await fetch(url("/saude"));
+  const corpo = await resposta.json();
+  const pacote = JSON.parse(readFileSync("package.json", "utf8"));
+  assert.equal(corpo.versao, pacote.version); // a mesma versão do package.json
+  // banco ok: 200; banco fora do ar: 503. Nunca 200 com o banco fora
+  assert.equal(resposta.status, corpo.banco === "ok" ? 200 : 503);
 });
