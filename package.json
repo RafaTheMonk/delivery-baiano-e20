@@ -1,7 +1,7 @@
 {
   "name": "delivery-baiano-e20",
   "version": "1.1.0",
-  "description": "exemplo",
+  "description": "API de pedidos do Delivery Baiano da Dona Ju: repositório didático das aulas de Codificação para Back-End",
   "main": "src/demo-pedido.js",
   "scripts": {
     "start": "node src/demo-pedido.js",
